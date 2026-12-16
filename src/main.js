@@ -1,6 +1,29 @@
 import './styles.css';
-
-const app = document.querySelector('#app');
-const heading = document.createElement('h1');
-heading.textContent = 'Your Studio app';
-app.replaceChildren(heading);
+/** @typedef {'ready'|'playing'|'paused'|'over'} Mode */
+const $=id=>document.getElementById(id);
+const shapes=['1111','010/111','11/11','011/110','100/111','001/111','110/011'];
+const matrix=id=>shapes[id-1].split('/').map(r=>[...r].map(Number));
+const palette=['--chart-line-secondary','--brand-purple','--brand-orange','--brand-green','--brand-blue','--brand-pink-red','--chart-secondary-alt'];
+const glyph={T:[31,4,4,4,4,4,4],E:[31,16,16,30,16,16,31],R:[30,17,17,30,20,18,17],I:[31,4,4,4,4,4,31],S:[15,16,16,14,1,1,30]};
+[...'TETRIS'].forEach((c,i)=>glyph[c].forEach((row,y)=>{for(let x=0;x<5;x++)if(row&(16>>x)){const r=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const [k,v] of Object.entries({x:i*6+x,y,width:1,height:1,fill:`var(${['--brand-orange','--brand-pink-red','--brand-purple','--brand-blue','--chart-secondary-alt','--brand-green'][i]})`}))r.setAttribute(k,String(v));$('logo').append(r)}}));
+const empty=()=>Array(10).fill(0);let board=Array.from({length:20},empty),bag=[],next=2,id=1,m=matrix(1),x=3,y=2,score=0,lines=0,clock=0,colors=[];
+/** @type {Mode} */let mode='ready';
+// Attract screen only; starting a game clears the illustrated stack.
+['0000000003','0050000033','5550020003','1100222077','6104440677','6660406655'].forEach((r,i)=>board[14+i]=[...r].map(Number));
+function showState(s){mode=s;$('overlay').classList.toggle('is-visible',s!=='playing');$('message').textContent=({ready:'READY?',paused:'PAUSED',over:'GAME OVER'})[s]||'';$('play').textContent=({ready:'▶ START GAME',paused:'▶ RESUME',over:'↻ PLAY AGAIN'})[s]||'';$('status').textContent=({ready:'READY TO PLAY',playing:'GAME ACTIVE',paused:'PAUSED',over:'GAME OVER'})[s];}
+function drawId(){if(!bag.length){bag=[1,2,3,4,5,6,7];for(let i=6;i>0;i--){let j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
+function fits(a,b,shape=m){return shape.every((row,j)=>row.every((v,i)=>!v||(a+i>=0&&a+i<10&&b+j>=0&&b+j<20&&!board[b+j][a+i])))}
+function spawn(){id=next;next=drawId();m=matrix(id);x=Math.floor((10-m[0].length)/2);y=0;if(!fits(x,y))showState('over')}
+function start(){board=Array.from({length:20},empty);score=lines=0;bag=[];next=drawId();showState('playing');spawn();clock=performance.now();render()}
+function each(shape,fn){shape.forEach((r,j)=>r.forEach((v,i)=>{if(v)fn(i,j)}))}
+function step(){if(fits(x,y+1)){y++;return true}each(m,(i,j)=>board[y+j][x+i]=id);board=board.filter(r=>r.some(v=>!v));let n=20-board.length;score+=[0,100,300,500,800][n]*(1+Math.floor(lines/10));lines+=n;while(board.length<20)board.unshift(empty());spawn();return false}
+const ctx=$('field').getContext('2d'),pr=$('preview').getContext('2d');
+function tile(g,a,b,n,k,ghost=false){g.fillStyle=colors[k-1];if(ghost){g.globalAlpha=.35;g.strokeStyle=colors[k-1];g.strokeRect(a+2,b+2,n-4,n-4);g.globalAlpha=1;return}g.fillRect(a+1,b+1,n-2,n-2);g.fillStyle='white';g.globalAlpha=.37;g.fillRect(a+2,b+2,n-4,2);g.fillRect(a+2,b+4,2,n-7);g.globalAlpha=.23;g.fillStyle='black';g.fillRect(a+n-4,b+4,2,n-6);g.fillRect(a+3,b+n-4,n-6,2);g.globalAlpha=1}
+function render(){ctx.clearRect(0,0,300,600);ctx.strokeStyle=colors[7];ctx.globalAlpha=.33;ctx.beginPath();for(let a=0;a<=300;a+=30){ctx.moveTo(a+.5,0);ctx.lineTo(a+.5,600)}for(let b=0;b<=600;b+=30){ctx.moveTo(0,b+.5);ctx.lineTo(300,b+.5)}ctx.stroke();ctx.globalAlpha=1;board.forEach((r,b)=>r.forEach((k,a)=>{if(k)tile(ctx,a*30,b*30,30,k)}));if(mode==='playing'){let landing=y;while(fits(x,landing+1))landing++;each(m,(i,j)=>tile(ctx,(x+i)*30,(landing+j)*30,30,id,true))}if(mode!=='over')each(m,(i,j)=>tile(ctx,(x+i)*30,(y+j)*30,30,id));pr.clearRect(0,0,128,68);let shape=matrix(next);each(shape,(i,j)=>tile(pr,64-shape[0].length*12+i*24,34-shape.length*12+j*24,24,next));$('score').textContent=String(score).padStart(6,'0');$('lines').textContent=String(lines).padStart(2,'0');$('level').textContent=String(1+Math.floor(lines/10)).padStart(2,'0')}
+function theme(){const css=getComputedStyle(document.documentElement);colors=[...palette,'--deep-blue'].map(s=>css.getPropertyValue(s).trim());render()}
+function pause(){showState(mode==='playing'?'paused':'playing');clock=performance.now();render()}
+function action(key){if(key==='p'&&(mode==='playing'||mode==='paused')){pause();return}if(mode!=='playing')return;if(key==='ArrowLeft'&&fits(x-1,y))x--;if(key==='ArrowRight'&&fits(x+1,y))x++;if(key==='ArrowDown'){if(step())score++;clock=performance.now()}if(key==='ArrowUp'){let rot=m[0].map((_,i)=>m.map(r=>r[i]).reverse());for(let dx of [0,-1,1,-2,2])if(fits(x+dx,y,rot)){m=rot;x+=dx;break}}if(key===' '){while(fits(x,y+1)){y++;score+=2}step();clock=performance.now()}render()}
+$('play').addEventListener('click',()=>{if(mode==='paused')pause();else start();$('widget').focus()});document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{action(b.dataset.k);$('widget').focus()}));document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return;let key=e.key.length===1?e.key.toLowerCase():e.key;if(!['p',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)||mode==='ready'||mode==='over')return;e.preventDefault();if(e.repeat&&['p',' ','ArrowUp'].includes(key))return;action(key)});function autoPause(){if(mode==='playing')pause()}window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});
+function tick(t){if(mode==='playing'&&t-clock>Math.max(100,800-65*Math.floor(lines/10))){step();clock=t;render()}requestAnimationFrame(tick)}
+showState('ready');theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});requestAnimationFrame(tick);
+// A local arcade game has no financial context to consume or broadcast.
