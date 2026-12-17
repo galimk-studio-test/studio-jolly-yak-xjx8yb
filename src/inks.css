@@ -1,0 +1,16 @@
+/* Two-ink overprint for the original arcade poster. */
+#widget .intro h1{color:var(--color-destructive);text-shadow:-3px 4px var(--brand-green),-5px 6px var(--text-primary)}
+#widget .intro em,#widget .screen #message{background:var(--brand-green);color:var(--text-primary)}
+#widget .intro .mascot{color:var(--deep-green)}
+.mascot path[fill="var(--brand-orange)"]{fill:var(--color-destructive)}
+.mascot path[fill="var(--brand-pink-red)"]{fill:var(--brand-green)}
+#widget .mast i{color:var(--deep-green)}
+#widget .edition-tag{border-color:var(--brand-green)}
+#widget .screen{background:var(--deep-green);outline-color:var(--deep-green);box-shadow:6px 7px var(--color-destructive)}
+#widget .screen #field{background:color-mix(in srgb,var(--deep-green) 72%,var(--color-primary-foreground) 0%);background:color-mix(in srgb,var(--deep-green) 74%,var(--deep-purple))}
+#widget .screen-label,#widget .screen #status{color:color-mix(in srgb,var(--brand-green) 10%,white)}
+#widget .screen #play{background:var(--color-destructive);color:var(--color-text);border-color:var(--deep-green);box-shadow:3px 3px var(--deep-green)}
+#widget .poster .stats{background:var(--brand-green);color:color-mix(in srgb,var(--deep-green) 40%,black)}
+#widget .poster .next{background:color-mix(in srgb,var(--color-destructive) 18%,var(--surface-soft))}
+#widget .screen #message{color:color-mix(in srgb,var(--deep-green) 40%,black)}
+#widget .poster .controls button{background:color-mix(in srgb,var(--brand-green) 16%,var(--surface-soft))}
